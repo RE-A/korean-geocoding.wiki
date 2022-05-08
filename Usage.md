@@ -35,7 +35,8 @@ kg 인스턴스를 이용하여 해당 라이브러리의 기능을 이용할 �
 주어진 행정구역의 위도/경도 좌표를 반환합니다. (<위도>, <경도>)의 Tuple 형태로 반환됩니다.
 
 - query(Required) : 검색할 행정구역명. 각 구역은 기본적으로 띄어쓰기 하나로 구분하며 현재는 시군구/리 까지만 지원합니다. (Ex: 부산광역시 동구 범일동, 부산광역시 기장군 일광면 용천리)
-도로명까지의 세부 주소를 넣지 말아주세요.
+도로명까지의 세부 주소를 넣지 말아주세요.  
+    _- 0.4.0부터는 시도명에 '서울특별시'와 같이 정식 명칭을 넣지 않고, '서울시' '전북' 등과 같이 축약된 명칭을 넣어도 인식합니다._
 
 - delimiter : 각 행정구별 구분자. 기본적으로 공백 하나로 구분합니다. 만약 '부산광역시|동구|범일동' 이라는 쿼리를 넣고 싶다면, delimiter='|'로 값을 넣음으로써 정상적으로 ['부산광역시', '동구', '범일동'] 으로 인식됩니다.
 
@@ -44,12 +45,14 @@ kg 인스턴스를 이용하여 해당 라이브러리의 기능을 이용할 �
 #### Example
 ```python
 print(kg.get_coordinates('서울특별시 종로구'))
+print(kg.get_coordinates('서울시 종로구'))
 print(kg.get_coordinates('서울특별시:종로구', delimiter=':'))
 print(kg.get_coordinates('서울특별시 종로구 알수없는동', just_fit=False))
 
 ```
 
 ```
+(37.5735207, 126.9788345)
 (37.5735207, 126.9788345)
 (37.5735207, 126.9788345)
 (37.5735207, 126.9788345)
@@ -144,20 +147,37 @@ kg.set_naver_api(<NAVER_CLIENT_ID>, <NAVER_CLIENT_SECRET>)
 `주의! 특정 건물의 좌표를 구하는게 아니라, 행정구역에 대한 좌표를 얻는 것이라면 위의 get_coordinates()를 이용하는 것을 강력히 권장합니다. 이 함수는 네트워크를 통해 API를 호출하고 응답받는 과정이 포함되어 있기 때문에 네트워크 상태에 영향을 받으며, 기본적으로 get_coordinates()에 비해 매우 느립니다.`
 
 - query, delimiter, ignore_empty : 위와 동일합니다.
-- detailed : API를 통해 반환된 결과를 가공 없이 그대로 반환합니다. 해당 결과는 dict 자료형으로 반환되며 어떤 시군구에 속하는지, 우편번호, 영문주소, 도로명주소, 지번주소 등 다양한 정보가 들어있지만, 복잡한 구조로 되어 있어 해당 데이터를 활용하려면 재가공이 필요할 것입니다.
+- detailed : API를 통해 반환된 결과를 정리하여, 대부분의 필요한 정보를 그대로 반환합니다. 해당 결과는 dict 자료형으로 반환되며 어떤 시군구에 속하는지, 우편번호, 영문주소, 도로명주소, 지번주소 등 다양한 정보가 들어 있습니다. 네이버 API로부터 반환되는 원본 데이터는 구조가 복잡하여 사용하기 어려웠지만, 여기서는 구조를 정리하여 필요한 부분만 추출하여 직관적으로 사용할 수 있습니다.
 
 #### Example
 ```python
 from korean_geocoding.geocoding import KoreanGeocoding as Kg
 kg = Kg()
 kg.set_naver_api(<NAVER_CLIENT_ID>, <NAVER_CLIENT_SECRET>) # 발급받은 키를 넣어야 합니다.
-print(kg.get_coordinates_by_api("서울 마포구 양화로7안길 2-1", detailed=True))
+print(kg.get_coordinates_by_api("서울 마포구 양화로7안길 2-1")
 print(kg.get_coordinates_by_api("서울 마포구 서교동 391-5")) # 동일 건물
+print(kg.get_coordinates_by_api('서울시 용산구 한강대로 366', detailed=True))
 ```
 
-```
+```python
 (37.5516895, 126.9150549)
 (37.5517072, 126.9150565) # 소수점 네째 자리부터 약간 다르지만 네이버 지도에 검색하면 동일한 건물을 나타냅니다.
+
+# detailed=True의 결과값
+{'address_elements': {'BUILDING_NAME': '트윈시티 남산',
+                      'BUILDING_NUMBER': '366',
+                      'DONGMYUN': '동자동',
+                      'LAND_NUMBER': '56',
+                      'POSTAL_CODE': '04323',
+                      'RI': '',
+                      'ROAD_NAME': '한강대로',
+                      'SIDO': '서울특별시',
+                      'SIGUGUN': '용산구'},
+ 'english_address': '366, Hangang-daero, Yongsan-gu, Seoul, Republic of Korea',
+ 'jibun_address': '서울특별시 용산구 동자동 56 트윈시티 남산',
+ 'latitude': '37.5511247',
+ 'longitude': '126.9729133',
+ 'road_address': '서울특별시 용산구 한강대로 366 트윈시티 남산'}
 ```
 
 --------------------------------------------
